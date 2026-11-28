@@ -50,52 +50,103 @@ Move generation has been checked against the standard starting-position perft va
 | 5 | 4,865,609 |
 | 6 | 119,060,324 |
 
-## Requirements
-
-- A C++17-compatible compiler
-- CMake 3.20 or newer
-- SDL3
-- SDL3_image
-- A platform with standard C++ thread support
-
-On macOS, the dependencies can be installed with Homebrew:
-
-```sh
-brew install cmake sdl3 sdl3_image
-```
-
 ## Building
 
-Configure the project:
+Rashbot has two executables:
+
+- `rashbot`: the UCI engine. Needs only a C++17 compiler and CMake 3.20 or newer.
+- `rashbot-gui`: the SDL3 graphical interface. Also needs SDL3 and SDL3_image.
+
+If SDL3 or SDL3_image cannot be found, CMake skips the GUI with a warning and still builds the engine. Pass `-DRASHBOT_GUI=OFF` to skip the GUI without looking for SDL at all.
+
+Always build in **Release** mode for actual play: the default build is unoptimised and searches several times slower.
+
+### macOS
+
+Install the Xcode command line tools (`xcode-select --install`) and [Homebrew](https://brew.sh), then install the dependencies:
 
 ```sh
-cmake -S . -B build
+brew install cmake
 ```
 
-Build both executables:
+For the GUI, also install SDL:
+
+```sh
+brew install sdl3 sdl3_image
+```
+
+Build the engine and the GUI from the repository root:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+```
 
 ```sh
 cmake --build build
 ```
 
-Alternatively, build one target:
+To build only the engine, configure with the GUI turned off instead:
 
 ```sh
-cmake --build build --target rashbot
-cmake --build build --target rashbot-gui
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRASHBOT_GUI=OFF
 ```
 
-The resulting executables are:
+The executables are `build/rashbot` and `build/rashbot-gui`.
 
-```text
-build/rashbot
-build/rashbot-gui
+### Windows
+
+Install [Visual Studio 2022](https://visualstudio.microsoft.com/) (the free Community edition is fine) with the **Desktop development with C++** workload. It includes the compiler and CMake. Run the commands below in a **Developer PowerShell for VS 2022**, from the repository root.
+
+**Engine only** (no other dependencies):
+
+```powershell
+cmake -S . -B build -DRASHBOT_GUI=OFF
 ```
+
+```powershell
+cmake --build build --config Release
+```
+
+**Engine and GUI:** install SDL3 and SDL3_image with [vcpkg](https://vcpkg.io). For example, in `C:cpkg`:
+
+```powershell
+git clone https://github.com/microsoft/vcpkg C:cpkg
+```
+
+```powershell
+C:cpkgootstrap-vcpkg.bat
+```
+
+```powershell
+C:cpkgcpkg install sdl3 sdl3-image --triplet x64-windows
+```
+
+Then configure with the vcpkg toolchain file and build:
+
+```powershell
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
+```
+
+```powershell
+cmake --build build --config Release
+```
+
+vcpkg copies the SDL DLLs next to `rashbot-gui.exe`, and the build copies the `assets` folder there too, so the GUI can run straight from the build folder.
+
+The executables are `build\Release\rashbot.exe` and `build\Release\rashbot-gui.exe`.
 
 ## Running the GUI
 
+macOS:
+
 ```sh
 ./build/rashbot-gui
+```
+
+Windows:
+
+```powershell
+.\build\Release\rashbot-gui.exe
 ```
 
 Controls:
@@ -109,10 +160,20 @@ The engine colour and search depth used by the GUI are currently configured in `
 
 ## Running as a UCI engine
 
-Start Rashbot from a terminal:
+To use Rashbot in a chess GUI such as Cute Chess, Arena or En Croissant, add a new UCI engine and point it at the executable: `build/rashbot` on macOS, or `build\Release\rashbot.exe` on Windows.
+
+To talk to it directly, start it from a terminal.
+
+macOS:
 
 ```sh
 ./build/rashbot
+```
+
+Windows:
+
+```powershell
+.\build\Release\rashbot.exe
 ```
 
 A basic manual test is:
@@ -145,8 +206,36 @@ The UCI interface supports the core commands needed for play, including:
 - `go infinite`
 - `stop`
 - `quit`
+- `bench` (non-standard; see below)
 
 Pondering and configurable `setoption` parameters are not currently supported.
+
+## Speed benchmark
+
+`bench` searches a fixed set of 13 positions (openings, sharp middlegames and endgames) to a fixed depth and reports the totals:
+
+```text
+===========================
+Depth           : 6
+Total time (ms) : 7522
+Nodes searched  : 26781446
+Nodes/second    : 3560415
+```
+
+Run it from the command line (it exits when done), optionally with a depth (default 6):
+
+```sh
+./build/rashbot bench
+```
+
+```sh
+./build/rashbot bench 7
+```
+
+On Windows, use `.\build\Release\rashbot.exe bench`. It can also be sent as a command while the engine is running: `bench` or `bench 7`.
+
+- **Nodes searched** is deterministic: it is identical on every machine and only changes when the search or evaluation changes, so it works as a signature for a version.
+- **Nodes/second** depends on the hardware, so only compare it between runs on the same machine, and use a Release build. The example above is from an Apple M3.
 
 ## Playing on Lichess
 
