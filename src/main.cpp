@@ -1,6 +1,11 @@
 // main.cpp
 #include <iostream>
 #include <cmath>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <algorithm>
+#include <string>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_image/SDL_image.h>
@@ -48,6 +53,8 @@ bool isWhitePiece(uint8_t piece);
 void boardToScreen(const SDLState &state, int boardCol, int boardRow, int& screenCol, int& screenRow);
 void render(SDLState &state, Assets &assets);
 void cleanup(SDLState &state);
+std::string moveToString(const Move &move);
+void printSearchInfo(const Move &move, long long elapsedMs);
 
 int main(int argc, char* argv[])
 {
@@ -150,10 +157,17 @@ int main(int argc, char* argv[])
             game.getTurn() == engineTurn &&
             game.gameResult() == EMPTY)
         {
+            auto searchStart = std::chrono::steady_clock::now();
+
             Move engineMove =
                 search.findBestMove(game, engineDepth, -1);
 
+            auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - searchStart).count();
+
             if (engineMove.from < 64) { // if valid move
+                printSearchInfo(engineMove, elapsedMs);
+
                 moveStack[moveIndex] = engineMove;
                 ++moveIndex;
 
@@ -428,6 +442,35 @@ void draw(SDLState &state, Assets &assets)
             SDL_RenderFillRect(state.renderer, &squareRect);
         }
 
+    // highlight the last move's from and to squares
+    if (moveIndex > 0)
+    {
+        const Move &lastMove = moveStack[moveIndex - 1];
+        uint8_t squares[2] = {lastMove.from, lastMove.to};
+
+        for (uint8_t square : squares)
+        {
+            if (square >= 64) continue;
+
+            int col = square % 8;
+            int row = square / 8;
+
+            // slightly darker tint on dark squares so the board pattern still shows
+            if ((col + row) % 2) SDL_SetRenderDrawColor(state.renderer, 170, 162, 58, 255);
+            else SDL_SetRenderDrawColor(state.renderer, 205, 210, 106, 255);
+
+            int screenCol, screenRow;
+            boardToScreen(state, col, row, screenCol, screenRow);
+
+            SDL_FRect squareRect;
+            squareRect.x = (state.squareX + state.squareSize * screenCol);
+            squareRect.y = (state.squareY + state.squareSize * screenRow);
+            squareRect.w = state.squareSize;
+            squareRect.h = state.squareSize;
+            SDL_RenderFillRect(state.renderer, &squareRect);
+        }
+    }
+
     // highlight selected squares (if any)
     if (state.hasSelection && state.selectedX >= 0 && state.selectedY >= 0 && state.selectedX < 8 && state.selectedY < 8)
     {
@@ -555,6 +598,63 @@ void render(SDLState &state, Assets &assets)
  
     SDL_RenderPresent(state.renderer);
 } 
+
+// move in coordinate notation, e.g. "e2e4" or "e7e8q"
+std::string moveToString(const Move &move)
+{
+    std::string text;
+    text += static_cast<char>('a' + move.from % 8);
+    text += static_cast<char>('8' - move.from / 8);
+    text += static_cast<char>('a' + move.to % 8);
+    text += static_cast<char>('8' - move.to / 8);
+
+    if (move.promotion != EMPTY)
+        text += "pnbrqk"[move.promotion % 6];
+
+    return text;
+}
+
+// prints one line of search metrics for the engine's move, e.g.
+// Rashbot 12... g8f6   depth 6   eval -0.35   time 812 ms   nodes 3,104,221   nps 3.82M
+void printSearchInfo(const Move &move, long long elapsedMs)
+{
+    // call before the move is played: the side to move is the engine
+    bool engineIsWhite = game.getTurn() == WHITE;
+    int moveNumber = moveIndex / 2 + 1;
+
+    // the search score is from the engine's point of view; show it from white's
+    int score = search.getBestScore();
+    int whiteScore = engineIsWhite ? score : -score;
+
+    char evalText[32];
+    if (std::abs(score) >= 100000)
+    {
+        // mate scores are 100000 + remaining depth at the mate
+        int plies = std::max(1, search.getCompletedDepth() - (std::abs(score) - 100000));
+        int moves = (plies + 1) / 2;
+        std::snprintf(evalText, sizeof(evalText), "#%s%d", whiteScore > 0 ? "+" : "-", moves);
+    }
+    else
+    {
+        std::snprintf(evalText, sizeof(evalText), "%+.2f", whiteScore / 100.0);
+    }
+
+    std::uint64_t nodes = search.getNodes();
+    double nps = elapsedMs > 0 ? nodes * 1000.0 / elapsedMs : 0.0;
+
+    // nodes with thousands separators
+    std::string nodesText = std::to_string(nodes);
+    for (int i = static_cast<int>(nodesText.size()) - 3; i > 0; i -= 3)
+        nodesText.insert(i, ",");
+
+    char line[256];
+    std::snprintf(line, sizeof(line),
+                  "Rashbot %d%s %-6s depth %-3d eval %-7s time %lld ms   nodes %s   nps %.2fM",
+                  moveNumber, engineIsWhite ? ". " : "...", moveToString(move).c_str(),
+                  search.getCompletedDepth(), evalText, elapsedMs, nodesText.c_str(), nps / 1e6);
+
+    std::cout << line << std::endl;
+}
 
 void cleanup(SDLState &state)
 {
