@@ -64,11 +64,27 @@ Add an entry to `opponents.json` with its command, UCI options and rating. Keep 
 
 ## Results
 
-| Version | Opponent | Time control | Games | W-D-L | Score | Elo difference | Estimated elo |
-|---|---|---:|---:|---:|---:|---:|---:|
-| benchmark-v1 | Stockfish 1800 | 30+0.3 | 50 | 16-6-28 | 38.0% | -85 ±104 | 1715 ±104
+| Version | Opponent | Games | W-D-L | Score | Elo difference | Estimated Elo | Decisive | Avg depth | Game nps | Bench nps |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| benchmark-v1 | Stockfish (1800) | 50 | 16-6-28 | 38.0% | -85 ±104 | 1715 ±104 | 88.0% | – | – | – |
+| v1.1 | Stockfish 19 (1800) | 200 | 114-7-79 | 58.8% | +61 ±50 | **1861 ±50** | 96.5% | 6.4 | 3.75M | 3.42M |
+
+
+All matches are 30+0.3. The full data is in `results.csv`. benchmark-v1 was run before the current script existed (50 games, with no openings book or speed data recorded), so it is less reliable than later rows.
 
 ## Version notes
+
+### v1.1
+
+Attack-focused evaluation (no search changes):
+
+- King-safety attack units on the king zone, scaled by the number of attackers, with Rashbot's own attacks weighted 1.5× the opponent's
+- Mobility, king tropism, and rooks on open/semi-open files, near the enemy king and on the 7th rank
+- Pawn storms against an opposite-side castled king
+- Middlegame/endgame tapering by game phase, with blended king and pawn piece-square tables
+- `bench` UCI command
+
+Result: +146 Elo over benchmark-v1 against the same opponent, with only 7 draws in 200 games. Average search depth (6.4) is the main limit, since there is still no transposition table, null-move pruning or late move reductions.
 
 ### benchmark-v1
 
