@@ -66,7 +66,7 @@ Add an entry to `opponents.json` with its command, UCI options and rating. Keep 
 
 | Version | Opponent | Games | W-D-L | Score | Elo difference | Estimated Elo | Decisive | Avg depth | Game nps | Bench nps |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| benchmark-v1 | Stockfish (1800) | 50 | 16-6-28 | 38.0% | -85 ±104 | 1715 ±104 | 88.0% | – | – | – |
+| benchmark-v1 | Stockfish (1800) | 200 | 98-13-89 | 52.2% | +15.7 ±46.6 | **1816 ±47** | 93.5% | 6.8 | 5.74M | N/A (no bench in this version) |
 | v1.1 | Stockfish 19 (1800) | 200 | 114-7-79 | 58.8% | +61 ±50 | **1861 ±50** | 96.5% | 6.4 | 3.75M | 3.42M |
 
 
