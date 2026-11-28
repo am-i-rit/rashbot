@@ -24,10 +24,18 @@ The project is named after Rashid Nezhmetdinov. Its long-term goal is to combine
 - Iterative deepening
 - Quiescence search for tactically unstable leaf positions
 - Move ordering for improved alpha-beta efficiency
-- Material evaluation with piece-square tables
 - Mate-distance scoring
 - Node counting
 - Search deadlines and externally requested cancellation
+
+The evaluation is tuned to play aggressively, in the spirit of Nezhmetdinov:
+
+- Material and piece-square tables, with separate endgame tables for the king and pawns
+- King safety based on attacks on each king's surrounding squares, scaled by the number of attacking pieces. Rashbot weights its own attacks 1.5x the opponent's, so it prefers sharp, attacking positions.
+- Piece mobility and king tropism (pieces close to the enemy king)
+- Rooks on open and semi-open files, on files near the enemy king, and on the 7th rank
+- Pawn storms against a king castled on the opposite side
+- Middlegame and endgame terms blended by game phase
 
 ### Interfaces
 
@@ -36,6 +44,8 @@ The project is named after Rashid Nezhmetdinov. Its long-term goal is to combine
 - Background UCI search so `stop` and `quit` can interrupt a search
 - Time management using UCI clock and increment information
 - Compatibility with `lichess-bot`
+- `bench` command for a reproducible speed test
+- GUI highlights the last move and prints each engine move's depth, evaluation, time, nodes and nodes per second to the terminal
 
 ## Perft results
 
@@ -107,18 +117,18 @@ cmake -S . -B build -DRASHBOT_GUI=OFF
 cmake --build build --config Release
 ```
 
-**Engine and GUI:** install SDL3 and SDL3_image with [vcpkg](https://vcpkg.io). For example, in `C:cpkg`:
+**Engine and GUI:** install SDL3 and SDL3_image with [vcpkg](https://vcpkg.io). For example, in `C:\vcpkg`:
 
 ```powershell
-git clone https://github.com/microsoft/vcpkg C:cpkg
+git clone https://github.com/microsoft/vcpkg C:\vcpkg
 ```
 
 ```powershell
-C:cpkgootstrap-vcpkg.bat
+C:\vcpkg\bootstrap-vcpkg.bat
 ```
 
 ```powershell
-C:cpkgcpkg install sdl3 sdl3-image --triplet x64-windows
+C:\vcpkg\vcpkg install sdl3 sdl3-image --triplet x64-windows
 ```
 
 Then configure with the vcpkg toolchain file and build:
@@ -237,6 +247,10 @@ On Windows, use `.\build\Release\rashbot.exe bench`. It can also be sent as a co
 - **Nodes searched** is deterministic: it is identical on every machine and only changes when the search or evaluation changes, so it works as a signature for a version.
 - **Nodes/second** depends on the hardware, so only compare it between runs on the same machine, and use a Release build. The example above is from an Apple M3.
 
+## Playing strength
+
+Each release is tested in 200-game matches at 30+0.3 against Stockfish 19 limited to 1800 Elo, using a standard opening book. The current version, v1.1, scores 58.8% (114 wins, 7 draws, 79 losses), an estimated rating of about **1860 ±50**, and only 3.5% of its games are drawn. See [`benchmarks/`](benchmarks/README.md) for the method, full results, and how to run a benchmark.
+
 ## Playing on Lichess
 
 You can play against rashbot on Lichess [here](https://lichess.org/@/rashbot), although right now this will only work when my computer is on. In the future I might run it 24/7 on either a Raspberry Pi or Cloud VPS.
@@ -245,22 +259,24 @@ You can play against rashbot on Lichess [here](https://lichess.org/@/rashbot), a
 
 | File | Purpose |
 | --- | --- |
-| `main.cpp` | SDL GUI and local human-versus-engine game loop |
-| `uci_main.cpp` | Entry point for the UCI executable |
-| `uci.cpp` / `uci.h` | UCI command handling, time controls, and search-thread management |
-| `chessboard.cpp` / `chessboard.h` | Position state, move generation, legality, FEN loading, hashing, and draw detection |
-| `search.cpp` / `search.h` | Evaluation, move ordering, iterative deepening, alpha-beta search, and quiescence |
-| `perft.cpp` / `perft.h` | Perft and perft-divide tests |
-| `helper.h` | Bitboard constants and helper functions |
+| `src/main.cpp` | SDL GUI and local human-versus-engine game loop |
+| `src/uci_main.cpp` | Entry point for the UCI executable |
+| `src/uci.cpp` / `src/uci.h` | UCI command handling, time controls, search-thread management, and `bench` |
+| `src/chessboard.cpp` / `src/chessboard.h` | Position state, move generation, legality, FEN loading, hashing, and draw detection |
+| `src/search.cpp` / `src/search.h` | Evaluation, move ordering, iterative deepening, alpha-beta search, and quiescence |
+| `src/perft.cpp` / `src/perft.h` | Perft and perft-divide tests |
+| `src/helper.h` | Bitboard constants and helper functions |
 | `assets/` | Piece textures used by the SDL GUI |
+| `benchmarks/` | Benchmark script, opponents, opening book, and results |
 
 ## Planned improvements
 
 - Transposition table using the existing Zobrist hashes
+- Null-move pruning and late move reductions to search deeper
+- Faster evaluation (hardware popcount and bit-scan instructions, magic bitboards)
 - A custom opening book based primarily on games by Rashid Nezhmetdinov and other attacking players
-- More sophisticated positional and attacking evaluation terms
+- Passed-pawn evaluation
 - Principal-variation reporting and additional UCI information output
 - Multi-thread search
-- Search performance benchmarking and optimization
 - Optional pondering
 - Non-blocking search in the SDL GUI

@@ -4,11 +4,11 @@ This directory tracks Rashbot's playing-strength and performance tests.
 
 ## Testing methodology
 
-- Matches are run with [fastchess](https://github.com/Disservin/fastchess) at **30+0.3**, on the same machine every time (an Apple M3, 4 games at once, one per performance core).
-- Rashbot plays fixed, rated opponents listed in `opponents.json` (currently Stockfish 19 limited to 1800 Elo). Its estimated rating is the opponent's rating plus the measured Elo difference.
+- Matches are run with [fastchess](https://github.com/Disservin/fastchess) at **30+0.3**, on the same machine every time (an Apple M3 with 4 performance and 4 efficiency cores, running 4 games at once).
+- Rashbot plays fixed, rated opponents listed in `opponents.json` (currently Stockfish 19 limited with `UCI_Elo 1800`). Its estimated rating is the opponent's rating plus the measured Elo difference, so it is only as accurate as Stockfish's own Elo calibration. It is best used to compare Rashbot versions against each other.
 - Openings come from Stockfish's standard [`8moves_v3`](https://github.com/official-stockfish/books) book: 34,700 balanced 8-move openings. A fixed seed means every version gets the same openings in the same order. Each opening is played twice with colours reversed.
-- `rashbot bench` is run three times per version and the median nodes per second is kept.
-- Elo estimates from small samples are approximate: 200 games still gives roughly ±45 Elo.
+- `rashbot bench` is run three times per version and the median nodes per second is kept. Versions before v1.1 have no `bench` command, so those columns are blank for them.
+- Elo estimates are approximate: 200 games still gives a 95% margin of roughly ±50 Elo, so two versions within about 50 Elo of each other cannot be reliably told apart by one match each.
 
 ## Running a benchmark
 
@@ -64,27 +64,33 @@ Add an entry to `opponents.json` with its command, UCI options and rating. Keep 
 
 ## Results
 
-| Version | Opponent | Games | W-D-L | Score | Elo difference | Estimated Elo | Decisive | Avg depth | Game nps | Bench nps |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| benchmark-v1 | Stockfish (1800) | 200 | 98-13-89 | 52.2% | +15.7 ±46.6 | **1816 ±47** | 93.5% | 6.8 | 5.74M | N/A (no bench in this version) |
-| v1.1 | Stockfish 19 (1800) | 200 | 114-7-79 | 58.8% | +61 ±50 | **1861 ±50** | 96.5% | 6.4 | 3.75M | 3.42M |
+All matches: 200 games at 30+0.3 against Stockfish 19 (`UCI_Elo 1800`), `8moves_v3` openings with seed 1, 4 games at once, on an Apple M3.
 
+| Version | W-D-L | Score | Elo difference | Estimated Elo | Decisive | Avg length | Avg depth | Game nps | Bench nps |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v1.1 | 114-7-79 | 58.8% | +61 ±50 | **1861 ±50** | 96.5% | 109 plies | 6.4 | 3.75M | 3.42M |
+| benchmark-v1 | 98-13-89 | 52.2% | +16 ±47 | 1816 ±47 | 93.5% | 118 plies | 6.8 | 5.74M | n/a |
 
-All matches are 30+0.3. The full data is in `results.csv`. benchmark-v1 was run before the current script existed (50 games, with no openings book or speed data recorded), so it is less reliable than later rows.
+- **Game nps** is Rashbot's median nodes per second during the match games, with 4 games running at once. **Bench nps** is from `rashbot bench` on its own. The two are not directly comparable.
+- The full data, including commits and test conditions, is in `results.csv`. The games are in `games/` and the fastchess output and per-run summaries are in `logs/`.
+- `games/benchmark-v1-20261011-vs-sf1800.pgn` is an earlier 50-game run of benchmark-v1 made without an opening book (16-6-28, 1715 ±104). It is kept for reference but is not comparable with the runs above and is not in `results.csv`.
 
 ## Version notes
 
 ### v1.1
 
-Attack-focused evaluation (no search changes):
+An attack-focused evaluation. The search is unchanged.
 
-- King-safety attack units on the king zone, scaled by the number of attackers, with Rashbot's own attacks weighted 1.5× the opponent's
-- Mobility, king tropism, and rooks on open/semi-open files, near the enemy king and on the 7th rank
-- Pawn storms against an opposite-side castled king
-- Middlegame/endgame tapering by game phase, with blended king and pawn piece-square tables
-- `bench` UCI command
+- King safety: attack units on each king's zone, scaled by the number of attacking pieces. Rashbot's own attacks are weighted 1.5x the opponent's, which makes it prefer attacking positions.
+- Piece mobility and king tropism (pieces close to the enemy king)
+- Rooks on open and semi-open files, on files near the enemy king, and on the 7th rank
+- Pawn storms against a king castled on the opposite side
+- Middlegame and endgame evaluation blended by game phase, including separate endgame piece-square tables for the king and pawns
+- `bench` command for a reproducible speed test
 
-Result: +146 Elo over benchmark-v1 against the same opponent, with only 7 draws in 200 games. Average search depth (6.4) is the main limit, since there is still no transposition table, null-move pruning or late move reductions.
+Compared with benchmark-v1 on the same 200 openings, v1.1 scored 117.5 points to 104.5 (+6.6 percentage points, about +45 Elo). Opening by opening, it did better on 38 of the 100 pairs, the same on 32 and worse on 30. This match alone is not statistically conclusive, as the two estimates' margins overlap. A separate direct match between the two evaluations also favoured v1.1.
+
+The new evaluation is about 35% slower per node (3.75M vs 5.74M nps in games), so v1.1 searches slightly shallower (6.4 vs 6.8 average depth) and is still stronger. Average depth is now the main limit: the search has no transposition table, null-move pruning or late move reductions yet.
 
 ### benchmark-v1
 
