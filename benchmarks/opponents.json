@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Stockfish1800",
+    "cmd": "stockfish",
+    "rating": 1800,
+    "options": {
+      "UCI_LimitStrength": "true",
+      "UCI_Elo": "1800",
+      "Threads": "1",
+      "Hash": "16"
+    }
+  }
+]

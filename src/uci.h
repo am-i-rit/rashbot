@@ -27,6 +27,12 @@ private:
 public:
     void run();
 
+    // search a fixed set of positions to a fixed depth and report total
+    // nodes, time and nodes per second. the node count is deterministic, so
+    // it acts as a signature of the search/eval behaviour
+    static constexpr int DEFAULT_BENCH_DEPTH = 6;
+    void bench(int depth);
+
     ~UCI();
 
 };
