@@ -5,3 +5,6 @@ main
 *.o
 *.dSYM/
 .DS_Store
+# extracted opening books (the .zip is committed; run_benchmark.py extracts it)
+benchmarks/books/*.pgn
+benchmarks/books/*.epd
