@@ -120,6 +120,12 @@ class Chessboard
 
     std::uint64_t getBitboard(std::uint8_t piece) const;
 
+    // attack lookups for evaluation
+    std::uint64_t knightAttacksFrom(std::uint8_t square) const { return knightAttacks[square]; }
+    std::uint64_t kingAttacksFrom(std::uint8_t square) const { return kingAttacks[square]; }
+    std::uint64_t bishopAttacksFrom(std::uint8_t square, std::uint64_t occupied) const;
+    std::uint64_t rookAttacksFrom(std::uint8_t square, std::uint64_t occupied) const;
+
     // constructor
     Chessboard(); 
 };

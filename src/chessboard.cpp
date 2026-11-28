@@ -673,8 +673,8 @@ void Chessboard::pseudoMoves(Move* moves, int& numMoves) {
 
                 if (blockers)
                 {
-                    u_int8_t blockerSquare;
-                    if (dir == 0 or dir == 1) 
+                    uint8_t blockerSquare;
+                    if (dir == 0 || dir == 1) 
                         blockerSquare = lsbIndex(blockers);
                     else 
                         blockerSquare = msbIndex(blockers);
@@ -712,8 +712,8 @@ void Chessboard::pseudoMoves(Move* moves, int& numMoves) {
 
                 if (blockers)
                 {
-                    u_int8_t blockerSquare;
-                    if (dir == 1 or dir == 2) blockerSquare = lsbIndex(blockers);
+                    uint8_t blockerSquare;
+                    if (dir == 1 || dir == 2) blockerSquare = lsbIndex(blockers);
                     else blockerSquare = msbIndex(blockers);
 
                     ray &= ~orthogonalRays[blockerSquare][dir];
@@ -1185,3 +1185,38 @@ uint64_t Chessboard::getBitboard(uint8_t piece) const
     return stateStack[stackIndex].bitboards[piece];
 }
 
+
+
+uint64_t Chessboard::bishopAttacksFrom(uint8_t square, uint64_t occupied) const
+{
+    uint64_t attacks = 0;
+    for (int dir = 0; dir < 4; ++dir)
+    {
+        uint64_t ray = diagonalRays[square][dir];
+        uint64_t blockers = ray & occupied;
+        if (blockers)
+        {
+            uint8_t blockerSquare = (dir == 0 || dir == 1) ? lsbIndex(blockers) : msbIndex(blockers);
+            ray &= ~diagonalRays[blockerSquare][dir];
+        }
+        attacks |= ray;
+    }
+    return attacks;
+}
+
+uint64_t Chessboard::rookAttacksFrom(uint8_t square, uint64_t occupied) const
+{
+    uint64_t attacks = 0;
+    for (int dir = 0; dir < 4; ++dir)
+    {
+        uint64_t ray = orthogonalRays[square][dir];
+        uint64_t blockers = ray & occupied;
+        if (blockers)
+        {
+            uint8_t blockerSquare = (dir == 1 || dir == 2) ? lsbIndex(blockers) : msbIndex(blockers);
+            ray &= ~orthogonalRays[blockerSquare][dir];
+        }
+        attacks |= ray;
+    }
+    return attacks;
+}

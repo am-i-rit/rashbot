@@ -16,7 +16,8 @@ class Search
 private:
 
     static const int middlegameTables[6][64];
-    static const int endgameTables[6][64];
+    static const int pawnEndgameTable[64];
+    static const int kingEndgameTable[64];
     
     int scoreMove(const Chessboard& board, const Move &move) const;
     void orderMoves(const Chessboard &board, Move* moves, int numMoves) const;
@@ -39,6 +40,10 @@ private:
     std::chrono::steady_clock::time_point deadline;
 
     bool shouldStop();
+
+    // the colour the engine is playing this search; used to make the
+    // evaluation asymmetric (value our attack more than theirs)
+    Colour engineColour = WHITE;
 
     int completedDepth = 0;
     int bestScore = 0;
